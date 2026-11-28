@@ -1,0 +1,1854 @@
+/* ==========================================================
+   ねんね こいぬ - スタイル
+   スマホ縦画面が基準（モバイルファースト）。
+   PCでは中央に幅の狭い画面として表示する。
+   3D風の表現：奥行きのあるボタン、傾く子犬ステージ、飛び出すモーダル
+   ========================================================== */
+
+/* ---------- 色・大きさの設定（ここを変えると全体の雰囲気が変わる） ---------- */
+:root {
+  --text: #f4f2ff;
+  --text-dim: #b9b4e6;
+  --accent: #ffd36b;
+  --danger: #ff7b8a;
+  --good: #6be3a0;
+  --surface: rgba(255, 255, 255, 0.08);
+  --surface-strong: rgba(255, 255, 255, 0.14);
+  --border: rgba(255, 255, 255, 0.18);
+  /* 服の位置（アイコン写真に対する割合）。目は約50%、あごは約90%の高さにある */
+  --slot-head: -8%;
+  --slot-face: 27%;
+  --slot-neck: 88%;
+  --scarf-top: 84%;
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --font: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+          "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent; /* スマホでタップ時の灰色の枠を消す */
+}
+
+/* hidden 属性が display の指定に負けないようにする */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: #03040f;
+  color: var(--text);
+  font-family: var(--font);
+  font-feature-settings: "palt";   /* 日本語の字間をととのえて、文字をきれいに見せる */
+  letter-spacing: 0.02em;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+/* キーボード操作のときに見えるフォーカス枠 */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- ゲーム全体の枠 ---------- */
+/* 画面いっぱいに広がる。スマホは1列、広い画面は「左:子犬 / 右:パネル」の2列 */
+.app {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:
+    max(14px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    calc(22px + env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: minmax(0, 520px);
+  justify-content: center;
+  grid-template-rows: auto auto auto auto minmax(260px, 1fr) auto auto;
+  grid-template-areas:
+    "top"
+    "status"
+    "chips"
+    "warn"
+    "dog"
+    "msg"
+    "ctrl";
+  gap: 12px;
+  overflow-x: hidden;
+  /* 夜空のグラデーション */
+  background:
+    radial-gradient(120% 60% at 50% 100%, rgba(140, 90, 200, 0.55), transparent 70%),
+    linear-gradient(180deg, #070a2e 0%, #1b1f63 55%, #3f3487 100%);
+}
+
+/* 星のかざり */
+.app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 12% 8%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 30% 18%, #fff, transparent),
+    radial-gradient(2px 2px at 55% 6%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 78% 14%, #fff, transparent),
+    radial-gradient(2px 2px at 90% 34%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 8% 38%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 66% 42%, #fff, transparent),
+    radial-gradient(1px 1px at 40% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 20% 58%, #fff, transparent);
+  animation: twinkle 3.2s ease-in-out infinite alternate;
+}
+
+/* 月 */
+.app::after {
+  content: "";
+  position: absolute;
+  top: 96px;
+  right: 22px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 35% 32%, #fffdf0, #f3e2a6 60%, #d8c07a);
+  box-shadow: 0 0 36px 10px rgba(255, 240, 180, 0.3);
+  opacity: 0.9;
+}
+
+@keyframes twinkle {
+  from { opacity: 0.45; }
+  to   { opacity: 1; }
+}
+
+/* 広い画面（PC・タブレット横向き）：左に子犬、右にパネルの2列にする */
+@media (min-width: 900px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+    justify-content: stretch;
+    column-gap: clamp(24px, 4vw, 72px);
+    padding-left: clamp(24px, 4vw, 64px);
+    padding-right: clamp(24px, 4vw, 64px);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "top  top"
+      "dog  panel";
+  }
+
+  /* 右のパネル：ひとつのガラス風カードにまとめる */
+  .panel {
+    grid-area: panel;
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    border-radius: 30px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--border);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      0 10px 0 rgba(0, 0, 20, 0.25),
+      0 30px 60px rgba(0, 0, 20, 0.45);
+    backdrop-filter: blur(10px);
+  }
+
+  .panel .status-panel {
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  /* 子犬を大きく */
+  :root {
+    --dog-scale: 1.7;
+  }
+
+  /* 月は左上に */
+  .app::after {
+    top: 15%;
+    right: auto;
+    left: 7%;
+    width: 84px;
+    height: 84px;
+  }
+}
+
+/* 大きなモニター：さらに大きく */
+@media (min-width: 900px) and (min-height: 880px) {
+  :root {
+    --dog-scale: 2.1;
+  }
+}
+
+/* 背の低い横向きスマホ：パネルが画面からはみ出ないよう、すき間をつめる */
+@media (min-width: 900px) and (max-height: 600px) {
+  .panel {
+    gap: 10px;
+    padding: 16px;
+  }
+  .panel .game-button {
+    min-height: 54px;
+  }
+  :root {
+    --dog-scale: 1.1;
+  }
+}
+
+/* 画面の部品は星・月より手前に出す */
+.topbar,
+.status-panel,
+.chip-row,
+.warning-text,
+.dog-stage,
+.message-text {
+  position: relative;
+  z-index: 2;
+}
+
+/* スマホでは .panel は枠を作らず、中の部品がそのまま .app の格子に並ぶ */
+.panel {
+  display: contents;
+}
+
+.topbar         { grid-area: top; }
+.status-panel   { grid-area: status; }
+.chip-row       { grid-area: chips; }
+.warning-text   { grid-area: warn; }
+.dog-stage      { grid-area: dog; }
+.message-text   { grid-area: msg; }
+.controls       { grid-area: ctrl; }
+
+/* 暗いカバーより上に出したい部分（ボタンなど）。パネルは広い画面でひとまとまりになる */
+.topbar,
+.controls {
+  position: relative;
+  z-index: 10;
+}
+
+@media (min-width: 900px) {
+  .panel {
+    display: flex;   /* 上の「display: contents」より後に書いて、広い画面では枠にする */
+    position: relative;
+    z-index: 10;
+  }
+  /* 広い画面では警告を子犬エリアの上にかぶせる */
+  .warning-text {
+    grid-area: dog;
+    align-self: start;
+    justify-self: center;
+    z-index: 3;
+    min-width: 320px;
+  }
+}
+
+/* ---------- 背景のかざり ---------- */
+/* 丘のシルエット（手前ほど濃い色） */
+.scenery {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 42%;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 60% 70% at 18% 100%, rgba(20, 16, 70, 0.9) 98%, transparent 100%),
+    radial-gradient(ellipse 70% 55% at 78% 100%, rgba(26, 20, 82, 0.9) 98%, transparent 100%),
+    radial-gradient(ellipse 90% 40% at 50% 100%, rgba(14, 10, 52, 0.95) 98%, transparent 100%);
+}
+
+/* ときどき流れ星 */
+.shooting-star {
+  position: absolute;
+  top: 10%;
+  left: 70%;
+  width: 110px;
+  height: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #fff, transparent);
+  opacity: 0;
+  animation: shoot 11s linear infinite 4s;
+}
+
+@keyframes shoot {
+  0%   { opacity: 0; transform: translate(0, 0) rotate(-28deg); }
+  1%   { opacity: 1; }
+  6%   { opacity: 0; transform: translate(-340px, 180px) rotate(-28deg); }
+  100% { opacity: 0; transform: translate(-340px, 180px) rotate(-28deg); }
+}
+
+/* ---------- 寝ている間の暗いカバー ---------- */
+.dark-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 12, 0.58);
+  opacity: 0;
+  pointer-events: none;           /* ボタン操作のじゃまをしない */
+  transition: opacity 1s;
+  z-index: 5;
+}
+
+.app.sleeping .dark-overlay {
+  opacity: 1;
+}
+
+/* ---------- 最上部 ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+/* ロゴの三日月 */
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 70% 32%, transparent 0 50%, #ffe08a 52%);
+  filter: drop-shadow(0 0 8px rgba(255, 224, 138, 0.6));
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-strong);
+  color: var(--text);
+  font-size: 1.1rem;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s, background 0.12s, box-shadow 0.12s;
+}
+
+/* メニューの線画アイコン（SVG） */
+.icon-button svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 全画面ボタン：全画面中は「縮小」アイコンに切り替える */
+.icon-button .icon-exit { display: none; }
+.app.is-fullscreen .icon-button .icon-enter { display: none; }
+.app.is-fullscreen .icon-button .icon-exit { display: block; }
+
+.icon-button:hover  { transform: translateY(-2px); background: rgba(255, 255, 255, 0.22); }
+.icon-button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+
+/* ---------- 上部ステータス ---------- */
+.status-panel {
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 8px 0 rgba(0, 0, 20, 0.25),
+    0 16px 24px rgba(0, 0, 20, 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.stage-name {
+  font-size: 1.6rem;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3), 0 0 18px rgba(255, 211, 107, 0.35);
+}
+
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.status-row strong {
+  display: inline-block;
+  font-size: 1.25rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ポイントが変わったとき、数字がぽんと跳ねる */
+.status-row strong.bump {
+  animation: number-bump 0.5s ease-out;
+}
+
+@keyframes number-bump {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.5); color: #fff; }
+  100% { transform: scale(1); }
+}
+
+.progress {
+  margin-top: 10px;
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+/* バーの上を光がすべる */
+.progress-bar {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(180deg, #ffe49a, #ff9ad5);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transition: width 0.6s;
+}
+
+.progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: bar-shine 3.2s ease-in-out infinite;
+}
+
+@keyframes bar-shine {
+  0%   { transform: translateX(-100%); }
+  60%, 100% { transform: translateX(100%); }
+}
+
+/* ---------- チップ（リミット・連続記録） ---------- */
+.chip-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: transform 0.12s, background 0.12s;
+}
+
+.chip strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.chip:hover  { transform: translateY(-2px); background: var(--surface-strong); }
+.chip:active { transform: scale(0.96); }
+
+.chip-static {
+  cursor: default;
+  color: #ffd9a0;
+}
+
+.chip-static:hover { transform: none; background: var(--surface); }
+
+/* ---------- 夜更かし警告 ---------- */
+.warning-text {
+  margin: 0;
+  padding: 10px 12px;
+  text-align: center;
+  font-weight: 700;
+  color: #ff8a96;
+  background: rgba(90, 0, 15, 0.55);
+  border: 1px solid rgba(255, 123, 138, 0.7);
+  border-radius: var(--radius-md);
+  animation: warning-blink 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes warning-blink {
+  from { opacity: 0.7; }
+  to   { opacity: 1; }
+}
+
+/* ---------- 中央：子犬（3D風ステージ） ---------- */
+.dog-stage {
+  flex: 1;                         /* 余った高さを使って中央に置く */
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  perspective: 800px;              /* 奥行きの強さ */
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* 指やマウスの位置に合わせて傾く入れ物。--rx / --ry は game.js が書き換える */
+.dog-tilt {
+  position: relative;
+  display: inline-block;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.18s ease-out;
+}
+
+/* 足もとの丸い台。入れ物(.dog-floor)は平らなまま、中の円盤(::before)を縦につぶして
+   「寝かせた円盤を斜めから見た形」にする。こうすると子犬と重なってもちらつかない */
+.dog-floor {
+  position: absolute;
+  left: 50%;
+  top: 94%;
+  width: 190%;
+  aspect-ratio: 1;
+  translate: -50% -50% -6px;
+  pointer-events: none;
+}
+
+.dog-floor::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: scaleY(0.3);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(255, 230, 160, 0.38) 0%, rgba(150, 125, 255, 0.28) 45%, rgba(60, 50, 150, 0) 72%);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 0 36px rgba(150, 130, 255, 0.55),
+    inset 0 0 30px rgba(255, 255, 255, 0.18),
+    0 36px 0 rgba(20, 15, 70, 0.55);   /* 台の厚み（つぶした分だけ薄く見える） */
+  transition: background 0.8s, box-shadow 0.8s;
+}
+
+/* 子犬の影 */
+.dog-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -9%;
+  width: 78%;
+  height: 13%;
+  translate: -50% 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), transparent 70%);
+  animation: shadow-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes shadow-pulse {
+  0%, 100% { scale: 1; opacity: 1; }
+  50%      { scale: 0.86; opacity: 0.7; }
+}
+
+/* 文字サイズ(font-size)は game.js が成長ステージに合わせて変える */
+.dog-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  /* --dog-size は game.js がステージごとに決め、--dog-scale は画面の広さで決める */
+  font-size: calc(var(--dog-size, 80px) * var(--dog-scale, 1));
+  transform-style: preserve-3d;
+  transition: font-size 0.8s;
+  animation: dog-bob 2.4s ease-in-out infinite;
+}
+
+.dog-emoji {
+  display: block;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));
+}
+
+/* アイコンの写真：まるく切り抜いて、白いふちと光を付ける。大きさは文字サイズ(em)に連動 */
+.dog-emoji {
+  position: relative;
+  width: 1.15em;
+  height: 1.15em;
+  font-size: 1em;
+}
+
+.avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 0.035em solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0.25em rgba(255, 220, 160, 0.5);
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: filter 0.8s;
+}
+
+/* 寝ているとき：写真を暗くして、😴 を重ねる */
+.app.sleeping .avatar-img {
+  filter: brightness(0.55) saturate(0.8);
+}
+
+.sleep-badge {
+  display: none;
+  position: absolute;
+  right: -4%;
+  bottom: -2%;
+  font-size: 0.42em;
+  line-height: 1;
+}
+
+.app.sleeping .sleep-badge {
+  display: block;
+}
+
+/* 子犬をタップしたときの、ぷにっとした動き */
+.dog-emoji.poked {
+  animation: dog-poke 0.45s ease-out;
+}
+
+@keyframes dog-poke {
+  0%   { transform: scale(1, 1); }
+  30%  { transform: scale(1.12, 0.88); }
+  60%  { transform: scale(0.94, 1.08); }
+  100% { transform: scale(1, 1); }
+}
+
+@keyframes dog-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-9px); }
+}
+
+/* 寝ているときはゆっくり呼吸する。台の光も弱くなる */
+.app.sleeping .dog-wrap {
+  animation: dog-breath 4s ease-in-out infinite;
+}
+
+.app.sleeping .dog-floor::before {
+  box-shadow:
+    0 0 20px rgba(110, 100, 200, 0.4),
+    inset 0 0 24px rgba(255, 255, 255, 0.08),
+    0 36px 0 rgba(15, 10, 50, 0.6);
+}
+
+@keyframes dog-breath {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.04); }
+}
+
+/* 夜更かし中は悲しそうにふるえる。台は赤く光る */
+.app.sad .dog-wrap {
+  animation: dog-shake 0.6s ease-in-out infinite;
+}
+
+.app.sad .dog-floor::before {
+  background:
+    radial-gradient(circle, rgba(255, 120, 130, 0.38) 0%, rgba(200, 60, 90, 0.28) 45%, rgba(90, 20, 50, 0) 72%);
+  box-shadow:
+    0 0 36px rgba(255, 90, 110, 0.55),
+    inset 0 0 30px rgba(255, 255, 255, 0.12),
+    0 36px 0 rgba(70, 10, 30, 0.6);
+}
+
+@keyframes dog-shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  25%      { transform: translateX(-3px) rotate(-2deg); }
+  75%      { transform: translateX(3px) rotate(2deg); }
+}
+
+/* 服。位置は子犬の大きさに対する割合で決める。translate の3つ目の数字で手前に浮かせる */
+.clothes-emoji {
+  position: absolute;
+  left: 50%;
+  font-size: 0.45em;
+  line-height: 1;
+  transform: translateX(-50%);
+  translate: 0 0 24px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
+}
+
+/* 写真の顔の位置に合わせた服の位置。写真を変えたときは :root の --slot-○○ の数字を直す */
+.clothes-emoji.slot-head { top: var(--slot-head, -8%); }
+.clothes-emoji.slot-face { top: var(--slot-face, 27%); }
+.clothes-emoji.slot-neck { top: var(--slot-neck, 88%); }
+
+.sad-mark {
+  position: absolute;
+  right: -8%;
+  top: -6%;
+  font-size: 0.35em;
+  translate: 0 0 30px;
+}
+
+/* 起きているとき：子犬のまわりでキラキラが浮かぶ */
+.sparkles i {
+  position: absolute;
+  font-style: normal;
+  color: #ffe9a8;
+  font-size: 18px;
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 0 40px;
+  animation: sparkle 3.6s ease-in-out infinite;
+}
+
+.sparkles i::before { content: "✦"; }
+.sparkles i:nth-child(1) { left: -12%; top: 18%; animation-delay: 0s; }
+.sparkles i:nth-child(2) { right: -14%; top: 8%; animation-delay: 0.9s; font-size: 14px; }
+.sparkles i:nth-child(3) { left: -8%; top: 62%; animation-delay: 1.8s; font-size: 12px; }
+.sparkles i:nth-child(4) { right: -10%; top: 54%; animation-delay: 2.6s; }
+
+@keyframes sparkle {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  40%      { opacity: 1; transform: scale(1) rotate(90deg); }
+  70%      { opacity: 0; transform: scale(0.6) rotate(180deg) translateY(-14px); }
+}
+
+.app.sleeping .sparkles,
+.app.sad .sparkles {
+  display: none;
+}
+
+/* 寝ているとき：Z がふわふわのぼっていく */
+.zzz {
+  display: none;
+  position: absolute;
+  right: -6%;
+  top: -4%;
+  pointer-events: none;
+  translate: 0 0 40px;
+}
+
+.app.sleeping .zzz {
+  display: block;
+}
+
+.zzz span {
+  position: absolute;
+  font-weight: 800;
+  color: #d9dbff;
+  text-shadow: 0 0 10px rgba(180, 190, 255, 0.8);
+  opacity: 0;
+  animation: zzz-float 3.6s ease-in-out infinite;
+}
+
+.zzz span:nth-child(1) { font-size: 18px; animation-delay: 0s; }
+.zzz span:nth-child(2) { font-size: 26px; animation-delay: 1.2s; }
+.zzz span:nth-child(3) { font-size: 34px; animation-delay: 2.4s; }
+
+@keyframes zzz-float {
+  0%   { opacity: 0; transform: translate(0, 18px) rotate(-8deg); }
+  25%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(26px, -64px) rotate(12deg); }
+}
+
+.sleep-timer {
+  margin: 14px 0 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 20, 0.45);
+  font-size: 0.85rem;
+  color: #d8d4ff;
+}
+
+/* ---------- メッセージ ---------- */
+.message-text {
+  margin: 0;
+  min-height: 3.4em;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.5;
+  font-size: 0.92rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.message-text.is-warning {
+  color: #ff8a96;
+  border-color: rgba(255, 123, 138, 0.6);
+}
+
+/* ---------- 下部ボタン ---------- */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.button-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* 立体的なボタン。--face1/--face2 が表面の色、--edge が側面（厚み）の色 */
+.game-button {
+  --face1: #9aa0d0;
+  --face2: #6a70a8;
+  --edge: #41467a;
+  position: relative;
+  width: 100%;
+  min-height: 64px;               /* 親指で押しやすい大きさ */
+  padding: 10px 14px;
+  border: none;
+  border-radius: 18px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  background: linear-gradient(180deg, var(--face1), var(--face2));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.18),
+    0 6px 0 var(--edge),
+    0 14px 18px rgba(0, 0, 0, 0.4);
+  transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+}
+
+/* マウスを乗せたとき少し浮く */
+.game-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.18),
+    0 9px 0 var(--edge),
+    0 18px 22px rgba(0, 0, 0, 0.45);
+}
+
+/* 押したとき沈む */
+.game-button:active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.2),
+    0 1px 0 var(--edge),
+    0 4px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* 押せないボタン */
+.game-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.7);
+}
+
+.feed-button  { --face1: #ffbd6e; --face2: #f08a2b; --edge: #a8570f; }
+.water-button { --face1: #78d3ff; --face2: #2a97e0; --edge: #15629a; }
+.dress-button { --face1: #ffa5d3; --face2: #e4609f; --edge: #9c3a6f; }
+.sleep-button { --face1: #9393ff; --face2: #5a4de0; --edge: #352c9a; min-height: 76px; font-size: 1.25rem; }
+.wake-button  { --face1: #ffe58a; --face2: #f5a623; --edge: #a86a0a; min-height: 76px; font-size: 1.25rem; color: #3a2300; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4); }
+.danger-button { --face1: #ff8c9a; --face2: #e0354c; --edge: #8f1d2f; }
+.sub-button   { --face1: #8d93c9; --face2: #5d6399; --edge: #383d6b; font-size: 1rem; }
+
+/* 所持数のバッジ */
+.count-badge {
+  display: inline-block;
+  min-width: 1.9em;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 起きた時刻を直す ---------- */
+.wake-fix {
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+
+.wake-fix summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+
+.help-text {
+  margin: 6px 0;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.inline-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.time-input {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 20, 0.35);
+  color: #fff;
+  font-size: 1rem;
+  color-scheme: dark;
+}
+
+.time-input-large {
+  width: 100%;
+  padding: 12px;
+  font-size: 1.3rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.small-button {
+  padding: 9px 14px;
+  border: none;
+  border-radius: 10px;
+  background: #5d6399;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #383d6b;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.small-button:hover  { transform: translateY(-2px); }
+.small-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #383d6b; }
+
+/* ==========================================================
+   モーダル画面
+   ========================================================== */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(3, 4, 20, 0.7);
+  backdrop-filter: blur(6px);
+  perspective: 1000px;
+  animation: modal-fade 0.2s ease-out;
+}
+
+@keyframes modal-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* 手前に倒れていたカードが起き上がるように出てくる */
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 18px 18px 20px;
+  border-radius: 26px;
+  background: linear-gradient(160deg, #3c3a8c, #1f1f5c);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 10px 0 rgba(8, 8, 40, 0.7),
+    0 36px 60px rgba(0, 0, 0, 0.6);
+  transform-origin: 50% 100%;
+  animation: modal-pop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  outline: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@keyframes modal-pop {
+  from { opacity: 0; transform: translateY(40px) rotateX(-22deg) scale(0.92); }
+  to   { opacity: 1; transform: none; }
+}
+
+.modal-card-small {
+  max-width: 340px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.modal-title-center {
+  text-align: center;
+}
+
+.modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 20, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.section-title {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+}
+
+.field-label {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(90, 0, 15, 0.55);
+  color: #ff8a96;
+  font-size: 0.85rem;
+}
+
+.confirm-text {
+  margin: 0;
+  text-align: center;
+  line-height: 1.7;
+  font-size: 0.95rem;
+}
+
+/* ---------- きせかえ ---------- */
+.wardrobe-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.wardrobe-item {
+  min-height: 92px;
+  padding: 10px 4px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
+  color: #fff;
+  font-size: 0.75rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 20, 0.45);
+  transition: transform 0.12s, background 0.12s, box-shadow 0.12s;
+}
+
+.wardrobe-item .item-emoji {
+  display: block;
+  font-size: 2.1rem;
+  margin-bottom: 4px;
+}
+
+.wardrobe-item:hover:not(:disabled)  { transform: translateY(-3px); box-shadow: 0 7px 0 rgba(0, 0, 20, 0.45); }
+.wardrobe-item:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 20, 0.45); }
+.wardrobe-item.selected { border-color: var(--accent); background: rgba(255, 211, 107, 0.22); }
+.wardrobe-item:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ---------- きろく ---------- */
+.stat-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.stat-value {
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-value small {
+  margin-left: 2px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.badge-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 2px;
+  border-radius: 12px;
+  background: rgba(255, 211, 107, 0.16);
+  border: 1px solid rgba(255, 211, 107, 0.5);
+  font-size: 0.65rem;
+  text-align: center;
+}
+
+.badge .badge-emoji { font-size: 1.6rem; }
+.badge.locked { background: var(--surface); border-color: var(--border); opacity: 0.5; filter: grayscale(1); }
+
+/* ---------- 睡眠グラフ ---------- */
+.sleep-graph {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  height: 150px;
+}
+
+.graph-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.graph-bar-area {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.graph-bar {
+  width: 100%;
+  background: linear-gradient(180deg, #a5a3ff, #6c66e8);
+  border-radius: 6px 6px 0 0;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  transition: height 0.6s;
+}
+
+.graph-bar.good {
+  background: linear-gradient(180deg, #8ff0b9, #3cc17a);
+}
+
+.graph-value {
+  font-size: 0.72rem;
+  color: #d8d4ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.graph-label {
+  font-size: 0.8rem;
+}
+
+.graph-label.today {
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* ---------- あそびかた ---------- */
+.help-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.help-list li {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 20, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.help-icon {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.help-title {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.help-body {
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+/* ---------- けっか画面 ---------- */
+.result-card {
+  align-items: stretch;
+  text-align: center;
+}
+
+.result-hero {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+  perspective: 600px;
+}
+
+.result-icon {
+  font-size: 4.2rem;
+  line-height: 1;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.45));
+  animation: icon-spin 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+/* アイコンがくるっと回って登場する */
+@keyframes icon-spin {
+  from { opacity: 0; transform: rotateY(-180deg) scale(0.4); }
+  to   { opacity: 1; transform: none; }
+}
+
+.result-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3), 0 0 20px rgba(255, 211, 107, 0.4);
+}
+
+.result-sub {
+  margin: -6px 0 0;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.result-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result-rows li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 3px 0 rgba(0, 0, 20, 0.4);
+  text-align: left;
+  opacity: 0;
+  animation: row-in 0.4s ease-out forwards;
+  animation-delay: calc(var(--i, 0) * 90ms + 250ms);
+}
+
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(14px) rotateX(-30deg); }
+  to   { opacity: 1; transform: none; }
+}
+
+.result-rows .row-icon { font-size: 1.4rem; width: 1.8em; text-align: center; }
+.result-rows .row-label { flex: 1; font-size: 0.9rem; }
+.result-rows .row-label small { display: block; color: var(--text-dim); font-size: 0.72rem; }
+.result-rows .row-value { font-weight: 800; font-size: 1.1rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.result-rows li.highlight { border-color: rgba(255, 211, 107, 0.7); background: rgba(255, 211, 107, 0.18); }
+
+.result-note {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+/* 悪いお知らせ（夜更かしなど）のときは赤系にする */
+.result-card.tone-warning .result-title { color: #ff8a96; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
+.result-card.tone-warning .result-rows .row-value { color: #ff8a96; }
+.result-card.tone-neutral .result-title { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
+
+/* ---------- CSSで描いたマフラー ---------- */
+/* 首にまく赤白のしましま。位置と大きさは子犬(.dog-wrap)に対する割合 */
+.clothes-emoji.drawn-scarf {
+  top: var(--scarf-top, 78%);
+  width: 66%;
+  height: 15%;
+  font-size: inherit;
+  background: repeating-linear-gradient(90deg, #e8434f 0 14%, #fff7ee 14% 24%);
+  border-radius: 999px;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.4), inset 0 -3px 4px rgba(0, 0, 0, 0.15);
+  transform: translateX(-50%) rotate(-3deg);
+}
+
+/* 前に垂れる、マフラーの先 */
+.clothes-emoji.drawn-scarf::after {
+  content: "";
+  position: absolute;
+  right: 8%;
+  top: 60%;
+  width: 22%;
+  height: 220%;
+  background: repeating-linear-gradient(180deg, #e8434f 0 18%, #fff7ee 18% 30%);
+  border-radius: 4px 4px 8px 8px;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.35);
+  transform: rotate(7deg);
+  transform-origin: top center;
+}
+
+/* ---------- 🎄 クリスマスの服（CSSで描く） ---------- */
+/* サンタぼうし：赤い三角ぼうし＋白いふち＋白いポンポン */
+.clothes-emoji.drawn-santa {
+  top: -24%;
+  width: 56%;
+  height: 38%;
+  font-size: inherit;
+  background: linear-gradient(180deg, #e8434f, #c1232f);
+  border-radius: 90% 90% 6% 6% / 100% 100% 0 0;
+  transform: translateX(-50%) rotate(8deg);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.clothes-emoji.drawn-santa::before {   /* 白いふち */
+  content: "";
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  bottom: -14%;
+  height: 34%;
+  background: #fff7ee;
+  border-radius: 999px;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+
+.clothes-emoji.drawn-santa::after {    /* ポンポン */
+  content: "";
+  position: absolute;
+  right: -14%;
+  top: -10%;
+  width: 30%;
+  aspect-ratio: 1;
+  background: #fff7ee;
+  border-radius: 50%;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* トナカイのつの：左右に茶色のつのが2本 */
+.clothes-emoji.drawn-antlers {
+  top: -22%;
+  width: 78%;
+  height: 32%;
+  font-size: inherit;
+}
+
+.clothes-emoji.drawn-antlers::before,
+.clothes-emoji.drawn-antlers::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 30%;
+  height: 100%;
+}
+
+.clothes-emoji.drawn-antlers::before {   /* 左のつの（えだは左向き） */
+  left: 4%;
+  background:
+    linear-gradient(#8b5a2b, #8b5a2b) 80% 0 / 24% 100% no-repeat,
+    linear-gradient(#8b5a2b, #8b5a2b) 0 30% / 70% 18% no-repeat;
+  transform: rotate(-14deg);
+}
+
+.clothes-emoji.drawn-antlers::after {    /* 右のつの（えだは右向き） */
+  right: 4%;
+  background:
+    linear-gradient(#8b5a2b, #8b5a2b) 20% 0 / 24% 100% no-repeat,
+    linear-gradient(#8b5a2b, #8b5a2b) 100% 30% / 70% 18% no-repeat;
+  transform: rotate(14deg);
+}
+
+/* 動きが苦手な人向け：アニメーションを止める */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .result-rows li {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================
+   🏘️ まち（住人たちが歩きまわる画面）
+   ========================================================== */
+.town-card {
+  max-width: min(980px, 100%);
+}
+
+/* 時間帯ごとの色。クラス tod-○○ は game.js が時計に合わせて付け替える */
+.town-scene {
+  --sky1: #4aa8ee; --sky2: #bfe8ff; --sky3: #e8f6ff;
+  --grass1: #78d46f; --grass2: #4fae55; --road: #8d8a99;
+  --hill: rgba(70, 160, 90, 0.85);
+  --shade: rgba(0, 0, 0, 0);
+  --ts: 1;
+  position: relative;
+  height: clamp(300px, 52vh, 560px);
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2), 0 6px 0 rgba(8, 8, 40, 0.5);
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.town-scene.tod-dawn {
+  --sky1: #ff9f8a; --sky2: #ffd9a0; --sky3: #cfe8ff;
+  --grass1: #8fc66f; --grass2: #5fa05a; --road: #9a8f95;
+  --hill: rgba(90, 140, 90, 0.85);
+  --shade: rgba(255, 150, 120, 0.1);
+}
+
+.town-scene.tod-evening {
+  --sky1: #5b4a9c; --sky2: #ff8e6e; --sky3: #ffc88a;
+  --grass1: #5c9a55; --grass2: #3f7a46; --road: #7d7488;
+  --hill: rgba(50, 90, 80, 0.9);
+  --shade: rgba(255, 120, 60, 0.12);
+}
+
+.town-scene.tod-night {
+  --sky1: #050826; --sky2: #1b1f63; --sky3: #3b3585;
+  --grass1: #2c5a49; --grass2: #1d3e3a; --road: #4a4760;
+  --hill: rgba(20, 40, 60, 0.9);
+  --shade: rgba(4, 6, 40, 0.42);
+}
+
+.town-sky {
+  position: absolute;
+  inset: 0 0 50% 0;
+  background: linear-gradient(180deg, var(--sky1), var(--sky2) 65%, var(--sky3));
+}
+
+.town-celestial {
+  position: absolute;
+  top: 10%;
+  right: 12%;
+  font-size: calc(40px * var(--ts));
+  filter: drop-shadow(0 0 14px rgba(255, 240, 180, 0.7));
+}
+
+.town-stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1s;
+  background-image:
+    radial-gradient(2px 2px at 12% 18%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 30% 40%, #fff, transparent),
+    radial-gradient(2px 2px at 52% 14%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 74% 36%, #fff, transparent),
+    radial-gradient(2px 2px at 90% 20%, #fff, transparent),
+    radial-gradient(1px 1px at 40% 24%, #fff, transparent);
+}
+
+.town-scene.tod-night .town-stars { opacity: 1; }
+
+.town-hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30%;
+  height: 20%;
+  background:
+    radial-gradient(ellipse 40% 100% at 20% 100%, var(--hill) 98%, transparent 100%),
+    radial-gradient(ellipse 45% 80% at 70% 100%, var(--hill) 98%, transparent 100%);
+}
+
+.town-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 47%;
+  bottom: 0;
+  background: linear-gradient(180deg, var(--grass1), var(--grass2));
+}
+
+/* 道（中央に白い点線） */
+.town-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 62%;
+  height: 24%;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0 22px, transparent 22px 44px) center / 100% 3px no-repeat,
+    var(--road);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.15), inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+}
+
+/* 建物と住人はこの中に入る。夜の暗いカバー(.town-shade)より下に置く */
+.town-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+.town-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: var(--shade);
+  transition: background 1s;
+}
+
+.town-clock,
+.town-toast {
+  position: absolute;
+  z-index: 7;
+}
+
+.town-clock {
+  top: 10px;
+  left: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 20, 0.5);
+  color: #fff;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.town-toast {
+  left: 50%;
+  bottom: 10px;
+  max-width: 92%;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  text-align: center;
+  transform: translate(-50%, 12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.town-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ----- 建物 ----- */
+.town-building {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -100%);
+  line-height: 1;
+}
+
+.building-emoji {
+  display: block;
+  font-size: calc(54px * var(--ts) * var(--bk, 1));
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.35));
+  transition: filter 0.6s;
+}
+
+.town-building:not(.decor) {
+  cursor: pointer;
+}
+
+.building-label {
+  margin-top: 1px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 20, 0.45);
+  color: #fff;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* 夜に誰か起きている家は、明かりがついたように光る */
+.town-building.lit .building-emoji {
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.35)) drop-shadow(0 0 10px rgba(255, 220, 120, 0.9));
+}
+
+.building-zzz {
+  display: none;
+  position: absolute;
+  top: -8%;
+  right: -8%;
+  font-size: calc(18px * var(--ts));
+  animation: building-zzz 2.4s ease-in-out infinite;
+}
+
+.town-building.sleeping .building-zzz {
+  display: block;
+}
+
+@keyframes building-zzz {
+  0%, 100% { transform: translateY(0); opacity: 0.6; }
+  50%      { transform: translateY(-6px); opacity: 1; }
+}
+
+/* ----- 歩く人（まりあと住人） ----- */
+.town-walker {
+  --wy: 40;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -100%);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.walker-hop {
+  position: relative;
+  /* 手前ほど大きく見えるよう、game.js が --wy を位置ごとに決める */
+  font-size: calc(var(--wy) * var(--ts) * 1px);
+}
+
+.walker-body {
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.35));
+  transition: transform 0.15s;
+}
+
+.town-walker.face-left .walker-body {
+  transform: scaleX(-1);
+}
+
+.town-walker.walking .walker-hop {
+  animation: walker-hop 0.42s ease-in-out infinite;
+}
+
+@keyframes walker-hop {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-0.12em); }
+}
+
+.walker-photo {
+  display: block;
+  width: 0.95em;
+  height: 0.95em;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 8px rgba(255, 220, 160, 0.7);
+  -webkit-user-drag: none;
+}
+
+.walker-name {
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 20, 0.5);
+  color: #fff;
+  font-size: calc(10px + 1px * var(--ts));
+  white-space: nowrap;
+}
+
+.town-walker.selected .walker-name {
+  background: var(--accent);
+  color: #3a2300;
+  font-weight: 700;
+}
+
+/* 選んでいる人の頭の上に、跳ねる ▼ を出す */
+.town-walker.selected .walker-hop::after {
+  content: "▼";
+  position: absolute;
+  left: 50%;
+  top: -0.35em;
+  font-size: 0.32em;
+  color: var(--accent);
+  transform: translateX(-50%);
+  animation: select-bounce 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes select-bounce {
+  from { top: -0.35em; }
+  to   { top: -0.5em; }
+}
+
+/* ふきだし */
+.walker-bubble {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  width: max-content;
+  max-width: 150px;
+  padding: 5px 9px;
+  border-radius: 12px;
+  background: #fff;
+  color: #2a2a4a;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  transform: translateX(-50%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+.walker-bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: #fff;
+}
+
+.town-walker.speaking .walker-bubble {
+  display: block;
+  animation: bubble-pop 0.25s ease-out;
+}
+
+.town-walker.speaking {
+  z-index: 9000 !important;   /* しゃべっている人は、ふきだしが見えるよう手前に */
+}
+
+@keyframes bubble-pop {
+  from { opacity: 0; transform: translateX(-50%) scale(0.7); }
+  to   { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+/* ----- 選んだ人のパネル ----- */
+.town-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 20, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.town-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.town-panel-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.panel-photo {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+
+.town-panel-title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.town-panel-title strong { font-size: 1.1rem; }
+.town-panel-title small { color: var(--text-dim); font-size: 0.78rem; }
+
+.hearts {
+  color: #ff7b9c;
+  font-size: 1.15rem;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.town-panel-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.town-panel-actions .game-button {
+  min-height: 52px;
+  font-size: 0.95rem;
+  padding: 8px 6px;
+}

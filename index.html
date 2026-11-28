@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <!-- スマホで画面幅に合わせて表示するための設定 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a2e">
+  <!-- ホーム画面に追加したとき、アドレスバーなしの全画面で開くための設定 -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>ねんね こいぬ - 寝ると育つ子犬ゲーム</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ゲーム全体。寝ている間は class に "sleeping"、夜更かし中は "sad" が付く -->
+  <div id="app" class="app">
+
+    <!-- 寝ている間に画面を暗くするためのカバー -->
+    <div id="darkOverlay" class="dark-overlay"></div>
+
+    <!-- 背景：丘のシルエットと流れ星 -->
+    <div class="scenery" aria-hidden="true"></div>
+    <div class="shooting-star" aria-hidden="true"></div>
+
+    <!-- 最上部：ロゴとメニューボタン -->
+    <div class="topbar">
+      <h1 class="app-title"><span class="brand-mark" aria-hidden="true"></span>ねんね こいぬ</h1>
+      <div class="topbar-actions">
+        <button id="townButton" class="icon-button" type="button" aria-label="まち" title="まち">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5M6 10v10h12V10M10 20v-5h4v5"/></svg>
+        </button>
+        <button id="recordsButton" class="icon-button" type="button" aria-label="きろく" title="きろく">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
+        </button>
+        <button id="settingsButton" class="icon-button" type="button" aria-label="せってい" title="せってい">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h10M19 6h2M3 12h2M11 12h10M3 18h6M15 18h6"/><circle cx="16" cy="6" r="2.5"/><circle cx="8" cy="12" r="2.5"/><circle cx="12" cy="18" r="2.5"/></svg>
+        </button>
+        <button id="helpButton" class="icon-button" type="button" aria-label="あそびかた" title="あそびかた">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.2.9-1.2 1.8"/><path d="M12 16.8v.1"/></svg>
+        </button>
+        <button id="fullscreenButton" class="icon-button" type="button" aria-label="全画面表示" title="全画面表示（F）">
+          <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 夜更かし中の警告（普段は隠れている） -->
+    <p id="warningText" class="warning-text" role="alert" hidden>夜更かし中！子犬が悲しんでいます…</p>
+
+    <!-- 中央：子犬と服（3D風のステージ） -->
+    <main id="dogStage" class="dog-stage">
+      <div id="dogTilt" class="dog-tilt">
+        <div class="dog-floor"></div>
+        <div class="dog-shadow"></div>
+        <div id="dogWrap" class="dog-wrap">
+          <!-- アイコンの写真（maria.jpg）。寝ているときは暗くなって 😴 が重なる -->
+          <span id="dogEmoji" class="dog-emoji">
+            <img class="avatar-img" src="maria.jpg" alt="まりあ" draggable="false">
+            <span class="sleep-badge" aria-hidden="true">😴</span>
+          </span>
+          <span id="clothesEmoji" class="clothes-emoji"></span>
+          <span id="sadMark" class="sad-mark" hidden>😢</span>
+        </div>
+        <!-- 起きているときのキラキラと、寝ているときの Z -->
+        <div class="sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="zzz" aria-hidden="true"><span>Z</span><span>Z</span><span>Z</span></div>
+      </div>
+      <p id="sleepTimerText" class="sleep-timer" hidden></p>
+    </main>
+
+    <!-- 右側（スマホでは下側）のパネル：ステータス・メッセージ・ボタン -->
+    <div class="panel">
+
+    <!-- 上部：ステージ名・ポイント・次のステージまで -->
+    <header class="status-panel">
+      <div id="stageName" class="stage-name">まりあ</div>
+      <div class="status-row">
+        <span class="points">成長ポイント <strong id="pointsText">0</strong> pt</span>
+        <span id="nextStageText" class="next-stage-text">次まであと 40 pt</span>
+      </div>
+      <div class="progress">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+    </header>
+
+    <!-- リミット時刻と連続記録（リミットのほうは押すと設定が開く） -->
+    <div class="chip-row">
+      <button id="limitChip" class="chip" type="button">⏰ リミット <strong id="limitHint">24:00</strong></button>
+      <span id="streakText" class="chip chip-static">🔥 連続 0日</span>
+    </div>
+
+    <!-- メッセージ表示 -->
+    <p id="messageText" class="message-text" aria-live="polite">おやすみボタンで寝ると、子犬が育つよ！</p>
+
+    <!-- 下部：ボタン -->
+    <section class="controls">
+      <div class="button-row">
+        <button id="feedButton" class="game-button feed-button" type="button">
+          🍖 ごはん<span class="count-badge" id="foodCount">0</span>
+        </button>
+        <button id="waterButton" class="game-button water-button" type="button">
+          💧 みず<span class="count-badge" id="waterCount">0</span>
+        </button>
+      </div>
+
+      <div class="button-row">
+        <button id="dressButton" class="game-button dress-button" type="button">👕 きせかえ</button>
+        <button id="pastSleepOpenButton" class="game-button sub-button" type="button">📝 押し忘れ入力</button>
+      </div>
+
+      <button id="sleepButton" class="game-button sleep-button" type="button">🌙 おやすみ（寝る）</button>
+      <button id="wakeButton" class="game-button wake-button" type="button" hidden>☀️ おはよう（起きた）</button>
+
+      <!-- 押し忘れ対策：寝ている間だけ表示。起きた時刻を手動で直せる -->
+      <details id="wakeFixBox" class="wake-fix" hidden>
+        <summary>⏱ 起きた時刻を直す（押し忘れたとき）</summary>
+        <p class="help-text">
+          本当に起きた時刻を入れてから「おはよう」を押してね。空なら今の時刻になります。
+        </p>
+        <div class="inline-row">
+          <input id="wakeTimeInput" class="time-input" type="time">
+          <button id="clearWakeTimeButton" class="small-button" type="button">クリア</button>
+        </div>
+      </details>
+    </section>
+
+    </div><!-- /.panel -->
+
+    <!-- ======================= モーダル画面 ======================= -->
+
+    <!-- まち（住人たちが歩きまわる） -->
+    <div id="townModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="townTitle" hidden>
+      <div class="modal-card town-card" tabindex="-1">
+        <div class="modal-header">
+          <h2 id="townTitle" class="modal-title">🏘️ ねんねタウン</h2>
+          <button class="icon-button" type="button" data-close-modal aria-label="とじる">✕</button>
+        </div>
+
+        <!-- まちの景色。建物と住人は game.js が #townLayer の中に作る -->
+        <div id="townScene" class="town-scene tod-day">
+          <div class="town-sky">
+            <span id="townCelestial" class="town-celestial">☀️</span>
+            <div class="town-stars"></div>
+          </div>
+          <div class="town-hills"></div>
+          <div class="town-ground"></div>
+          <div class="town-road"></div>
+          <div id="townLayer" class="town-layer"></div>
+          <div class="town-shade"></div>
+          <div id="townClock" class="town-clock"></div>
+          <div id="townToast" class="town-toast" role="status"></div>
+        </div>
+
+        <!-- 選んだ人の情報とプレゼント -->
+        <div class="town-panel">
+          <div class="town-panel-head">
+            <span id="townPanelEmoji" class="town-panel-emoji">👋</span>
+            <div class="town-panel-title">
+              <strong id="townPanelName"></strong>
+              <small id="townPanelJob"></small>
+            </div>
+            <span id="townPanelHearts" class="hearts"></span>
+          </div>
+          <p id="townPanelText" class="help-text"></p>
+          <div class="town-panel-actions">
+            <button id="townFeedButton" class="game-button feed-button" type="button" disabled>🍖 ごはん</button>
+            <button id="townWaterButton" class="game-button water-button" type="button" disabled>💧 みず</button>
+            <button id="townTalkButton" class="game-button sub-button" type="button" disabled>💬 おはなし</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- きせかえ -->
+    <div id="wardrobeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="wardrobeTitle" hidden>
+      <div class="modal-card" tabindex="-1">
+        <div class="modal-header">
+          <h2 id="wardrobeTitle" class="modal-title">👕 きせかえ</h2>
+          <button class="icon-button" type="button" data-close-modal aria-label="とじる">✕</button>
+        </div>
+        <div id="wardrobeList" class="wardrobe-list"></div>
+        <button class="game-button sub-button" type="button" data-close-modal>とじる</button>
+      </div>
+    </div>
+
+    <!-- せってい -->
+    <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+      <div class="modal-card" tabindex="-1">
+        <div class="modal-header">
+          <h2 id="settingsTitle" class="modal-title">⚙️ せってい</h2>
+          <button class="icon-button" type="button" data-close-modal aria-label="とじる">✕</button>
+        </div>
+        <section class="modal-section">
+          <label class="field-label" for="limitInput">ねるリミット（寝なきゃいけない時間）</label>
+          <input id="limitInput" class="time-input time-input-large" type="time" value="00:00">
+          <p id="settingsHelp" class="help-text"></p>
+        </section>
+        <section class="modal-section">
+          <h3 class="section-title">データ</h3>
+          <button id="resetButton" class="game-button danger-button" type="button">🗑 データをリセット</button>
+        </section>
+        <button class="game-button sub-button" type="button" data-close-modal>とじる</button>
+      </div>
+    </div>
+
+    <!-- きろく（連続記録・バッジ・睡眠グラフ） -->
+    <div id="recordsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="recordsTitle" hidden>
+      <div class="modal-card" tabindex="-1">
+        <div class="modal-header">
+          <h2 id="recordsTitle" class="modal-title">📊 きろく</h2>
+          <button class="icon-button" type="button" data-close-modal aria-label="とじる">✕</button>
+        </div>
+
+        <section class="modal-section">
+          <h3 class="section-title">連続記録</h3>
+          <div class="stat-row">
+            <div class="stat-card">
+              <span class="stat-label">いまの連続</span>
+              <span class="stat-value"><span id="recordStreak">0</span><small>日</small></span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">最高記録</span>
+              <span class="stat-value"><span id="recordBest">0</span><small>日</small></span>
+            </div>
+          </div>
+          <div id="badgeList" class="badge-list"></div>
+        </section>
+
+        <section class="modal-section">
+          <h3 class="section-title">7日間の睡眠</h3>
+          <div id="sleepGraph" class="sleep-graph"></div>
+          <p class="help-text">単位は時間。緑の棒は6時間以上です。　平均 <strong id="sleepAverage">-</strong></p>
+        </section>
+
+        <button class="game-button sub-button" type="button" data-close-modal>とじる</button>
+      </div>
+    </div>
+
+    <!-- 押し忘れ入力 -->
+    <div id="pastSleepModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pastSleepTitle" hidden>
+      <div class="modal-card" tabindex="-1">
+        <div class="modal-header">
+          <h2 id="pastSleepTitle" class="modal-title">📝 押し忘れ入力</h2>
+          <button class="icon-button" type="button" data-close-modal aria-label="とじる">✕</button>
+        </div>
+        <p class="help-text">
+          「おやすみ」を押し忘れたときは、寝た時刻と起きた時刻を入れてね。いちばん最近のその時刻として計算します。
+        </p>
+        <div class="field-grid">
+          <label class="field">
+            <span class="field-label">寝た時刻</span>
+            <input id="pastBedInput" class="time-input time-input-large" type="time">
+          </label>
+          <label class="field">
+            <span class="field-label">起きた時刻</span>
+            <input id="pastWakeInput" class="time-input time-input-large" type="time">
+          </label>
+        </div>
+        <p id="pastSleepError" class="form-error" role="alert" hidden></p>
+        <button id="pastSleepButton" class="game-button sleep-button" type="button">記録する</button>
+      </div>
+    </div>
+
+    <!-- あそびかた -->
+    <div id="helpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+      <div class="modal-card" tabindex="-1">
+        <div class="modal-header">
+          <h2 id="helpTitle" class="modal-title">❔ あそびかた</h2>
+          <button class="icon-button" type="button" data-close-modal aria-label="とじる">✕</button>
+        </div>
+        <ul id="helpList" class="help-list"></ul>
+        <button class="game-button sub-button" type="button" data-close-modal>とじる</button>
+      </div>
+    </div>
+
+    <!-- かくにん（リセットなどの前に出す） -->
+    <div id="confirmModal" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+      <div class="modal-card modal-card-small" tabindex="-1">
+        <h2 id="confirmTitle" class="modal-title modal-title-center">かくにん</h2>
+        <p id="confirmText" class="confirm-text"></p>
+        <div class="button-row">
+          <button class="game-button sub-button" type="button" data-close-modal>やめる</button>
+          <button id="confirmOkButton" class="game-button danger-button" type="button">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- けっか（おはよう・ステージアップ・おかえり などで出る） -->
+    <div id="resultModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
+      <div id="resultCard" class="modal-card result-card" tabindex="-1">
+        <div class="result-hero"><div id="resultIcon" class="result-icon">☀️</div></div>
+        <h2 id="resultTitle" class="result-title"></h2>
+        <p id="resultSub" class="result-sub"></p>
+        <ul id="resultRows" class="result-rows"></ul>
+        <p id="resultNote" class="result-note" hidden></p>
+        <button id="resultOkButton" class="game-button wake-button" type="button" data-close-modal>つづける</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
